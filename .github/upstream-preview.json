@@ -1,13 +1,13 @@
 {
   "schema_version": "shin.homebrew-preview.v1",
   "repository": "toseek-samurai/shin-context-engine",
-  "tag": "v2.0.5-dev.139",
-  "source_sha": "ff5a4441e2e2a0273e8ffda2ae88e4b3564a5bc4",
-  "source_sha256": "7b4e1b9b991051c748085d4d393bdecca9720cfd2ada0cc2e9ce56d1cf4456d8",
-  "core_version": "2.0.5-dev.38",
-  "macos_run_id": 46070341274,
+  "tag": "v2.0.5-dev.140",
+  "source_sha": "b098abec23dfcbcecf24f05c2f7b1c82d876a98d",
+  "source_sha256": "6d29f423f2b35f0532720249e9f6a1d16e5b8c1a581d839b9df93f67c0451c5c",
+  "core_version": "2.0.5-dev.39",
+  "macos_run_id": 46307367992,
   "macos_attempt": 1,
-  "formula_sha256": "d70bbefbc345ebd7e003773c9a0f82d11db23083cb65d43e3bef766a91347cfe",
+  "formula_sha256": "2098e2803cd6cb703bbc46c35a89f45bca83e3cc8f33a1a2bed570c514b21cfa",
   "resources": {
     "shin_toml": {
       "url": "https://github.com/marzer/tomlplusplus/archive/refs/tags/v3.4.0.tar.gz",
