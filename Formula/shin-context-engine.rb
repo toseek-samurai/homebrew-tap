@@ -1,9 +1,9 @@
 class ShinContextEngine < Formula
   desc "Local context engine for coding agents with MCP, desktop and terminal monitors"
   homepage "https://github.com/toseek-samurai/shin-context-engine"
-  url "https://github.com/toseek-samurai/shin-context-engine/archive/refs/tags/v2.0.5-dev.140.tar.gz"
-  version "2.0.5-dev.140"
-  sha256 "6d29f423f2b35f0532720249e9f6a1d16e5b8c1a581d839b9df93f67c0451c5c"
+  url "https://github.com/toseek-samurai/shin-context-engine/archive/refs/tags/v2.0.5-dev.142.tar.gz"
+  version "2.0.5-dev.142"
+  sha256 "028cc43352ab48986941e773630bf6daead02da802b003eaf9e846494c75c74e"
   license "Apache-2.0"
 
   depends_on "cmake" => :build
