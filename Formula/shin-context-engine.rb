@@ -18,8 +18,9 @@ class ShinContextEngine < Formula
       prefix = Pathname.new(Dir.home).realpath/".local/opt/shin-local"
       receipt = prefix/".shin-installation.json"
       cli = prefix/"bin/shin-ce"
-      next true unless receipt.file? && receipt.owned? && !receipt.symlink? &&
-                       cli.file? && cli.owned? && !cli.symlink? && cli.executable?
+      owned_files = receipt.file? && receipt.owned? && !receipt.symlink? &&
+                    cli.file? && cli.owned? && !cli.symlink? && cli.executable?
+      next true unless owned_files
 
       installation = JSON.parse(receipt.read(64 * 1024))
       !installation.is_a?(Hash) || installation["schema_version"] != "shin.local-installation.v1" ||
@@ -29,7 +30,7 @@ class ShinContextEngine < Formula
     end
 
     def message
-      "Shin is already installed as a native kit. Open Shin Monitor and choose Settings > Updates > Check for updates."
+      "Shin is already installed as a native kit. In Monitor, choose Settings > Updates > Check for updates."
     end
   end
 
