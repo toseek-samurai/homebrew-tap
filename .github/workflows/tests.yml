@@ -3,9 +3,9 @@ name: Formula installation
 on:
   push:
     branches: [main]
-    paths: ['Formula/**', 'tests/installation_smoke.py']
+    paths: ['Formula/**', 'tests/installation_smoke.py', 'tests/native_install_requirement.rb']
   pull_request:
-    paths: ['Formula/**', 'tests/installation_smoke.py']
+    paths: ['Formula/**', 'tests/installation_smoke.py', 'tests/native_install_requirement.rb']
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -85,6 +85,8 @@ jobs:
         run: |
           brew style Formula/shin-context-engine.rb
           brew audit --strict toseek-samurai/tap/shin-context-engine
+      - name: Check native installation detection
+        run: brew ruby tests/native_install_requirement.rb
       - name: Prepare the Intel runner's Homebrew prefix
         if: matrix.os == 'macos-15-intel'
         run: |

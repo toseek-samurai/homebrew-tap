@@ -37,6 +37,16 @@ if args.phase == 'seed':
     (project/'sample.cpp').write_text('int readLimit() { return 17; }\n')
 env = {**os.environ, 'HOME':str(user), 'PATH':'', 'LC_ALL':'C', 'TERM':'xterm-256color'}
 
+def has_automatic_handoff():
+    probe = subprocess.run([str(ce), '_verify-homebrew-runtime'], env=env,
+                           capture_output=True, text=True, timeout=15)
+    if probe.returncode == 0:
+        return True
+    failure = json.loads(probe.stderr)
+    assert failure.get('error', {}).get('code') == 'invalid-arguments', failure
+    return False
+
+
 def call(*words, error=None):
     process = subprocess.run([str(ce), *map(str, words), '--root', str(project), '--home', str(home)],
         env=env, capture_output=True, text=True, timeout=60)
@@ -46,6 +56,20 @@ def call(*words, error=None):
     else:
         assert process.returncode == 0 and value.get('ok'), value
     return value
+
+
+def wait_for_handoff(previous_instance):
+    deadline = time.monotonic() + 30
+    last = None
+    while time.monotonic() < deadline:
+        process = subprocess.run([str(ce), 'service-status', '--home', str(home)],
+                                 env=env, capture_output=True, text=True, timeout=5)
+        last = json.loads(process.stdout or process.stderr)
+        qualified = {row['root'] for row in last.get('qualified_projects', [])}
+        if process.returncode == 0 and last['instance_id'] != previous_instance and str(project) in qualified:
+            return
+        time.sleep(.2)
+    raise AssertionError(f'The service did not follow the reinstalled keg: {last}')
 
 
 def mcp_query():
@@ -119,9 +143,17 @@ def tui(language):
         if child.poll() is None: child.kill();child.wait()
         os.close(master)
 
+keep_running = False
+previous = json.loads((base/'baseline.json').read_text()) if args.phase == 'verify' else None
 try:
-    if args.phase == 'seed': call('init')
-    else: call('service-start')
+    handoff = has_automatic_handoff()
+    if args.phase == 'seed':
+        call('init')
+    elif previous['automatic_handoff']:
+        assert handoff, 'The reinstalled package lost automatic service handoff'
+        wait_for_handoff(previous['service_instance'])
+    else:
+        call('service-start')
     query=call('query','readLimit');assert query['local_ready'] and 'return 17' in query['source_context']
     setup=call('mcp-config','--client','codex')
     assert setup['server']['command']==str(args.prefix/'bin/shin-mcp'),setup
@@ -143,16 +175,21 @@ try:
     baseline={'client_sha256':hashlib.sha256(config.read_bytes()).hexdigest(),
         'source_sha256':hashlib.sha256((project/'sample.cpp').read_bytes()).hexdigest(),
         'profile_dir':binding['profile_dir'],'history_inode':(home/'service/history/telemetry.sqlite').stat().st_ino}
-    if args.phase=='seed': (base/'baseline.json').write_text(json.dumps(baseline))
-    else: assert baseline==json.loads((base/'baseline.json').read_text()),baseline
+    if previous:
+        assert baseline == {key: previous[key] for key in baseline}, baseline
     with sqlite3.connect(f'file:{home}/service/history/telemetry.sqlite?mode=ro',uri=True) as db:
         assert db.execute('PRAGMA quick_check').fetchone()[0]=='ok'
     print(json.dumps({'ok':True,'phase':args.phase,'cli_query':True,'mcp_query':True,'tui_languages':['en','ru'],
         'stable_paths':True,'client_settings_preserved':True,'source_preserved':True,'native_update_refused':True,
-        'homebrew_update_screen':True}))
+        'homebrew_update_screen':True, 'automatic_handoff_observed':bool(previous and previous['automatic_handoff'])}))
+    if args.phase == 'seed':
+        baseline['service_instance'] = call('service-status')['instance_id']
+        baseline['automatic_handoff'] = handoff
+        (base/'baseline.json').write_text(json.dumps(baseline))
+        keep_running = handoff
 finally:
     socket = home/'service/rpc.sock'
-    if socket.exists():
+    if not keep_running and socket.exists():
         call('service-stop')
         deadline=time.monotonic()+15
         while socket.exists() and time.monotonic()<deadline: time.sleep(.05)

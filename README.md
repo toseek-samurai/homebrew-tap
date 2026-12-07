@@ -43,22 +43,20 @@ The Homebrew package does not register Monitor as a native-kit login item.
 
 ## Upgrade and remove
 
-Quit Monitor and TUI before upgrading. If using a session service, stop it with
-`shin-ce service-stop` first.
-
 ```sh
-brew update
-brew upgrade toseek-samurai/tap/shin-context-engine
+brew upgrade
 ```
 
-Restart a login service with `brew services restart
-toseek-samurai/tap/shin-context-engine`, or a session service with
-`shin-ce service-start`. Open `shin-monitor` again. Reconnect an older MCP
-integration if it reports a version mismatch. Saved executable paths use the
-stable Homebrew opt prefix.
+To upgrade just Shin, run `brew upgrade toseek-samurai/tap/shin-context-engine`.
+Starting with releases that support automatic handoff, a running service
+switches to the selected package itself. See the upgrade guide for the first
+upgrade from an older service. [Homebrew upgrade guide](https://github.com/toseek-samurai/shin-context-engine/blob/main/docs/homebrew.md#upgrade).
 
-Homebrew owns the package. Shin's native installer and Updater are disabled in
-this build; Monitor and TUI show the appropriate Homebrew command instead.
+Homebrew manages updates for the package. With dev.150 or later on Apple Silicon,
+right-click the Shin menu bar icon and choose **Check for updates… → Switch to
+Monitor updates…** to move to the native kit. Monitor reviews the handover and
+keeps your projects, history and recognized MCP connections.
+[Switch to Monitor updates](https://github.com/toseek-samurai/shin-context-engine/blob/main/docs/homebrew.md#switch-to-updates-from-monitor).
 
 To remove the package, quit Monitor/TUI and stop its session service, or run
 `brew services stop toseek-samurai/tap/shin-context-engine` for a login service.
@@ -73,6 +71,11 @@ are preserved. Disconnect projects through Shin before removal if you also want
 to detach their integrations.
 
 ## Existing native installation
+
+If Shin is already installed in the standard native location, a fresh
+`brew install` stops before compilation and points to **Settings → Updates →
+Check for updates** in Shin Monitor. A Homebrew package retained after the switch still
+supports normal Homebrew upgrades and removal.
 
 This formula does not migrate or replace a native preview kit. Do not run two
 installations against the same data home or managed indexes. Existing

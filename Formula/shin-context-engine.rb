@@ -1,3 +1,5 @@
+require "json"
+
 class ShinContextEngine < Formula
   desc "Local context engine for coding agents with MCP, desktop and terminal monitors"
   homepage "https://github.com/toseek-samurai/shin-context-engine"
@@ -6,8 +8,34 @@ class ShinContextEngine < Formula
   sha256 "f1769598076f96807ddbcc20a5c999a26f997f7316fc3e7e5d419e05f393190e"
   license "Apache-2.0"
 
+  class ShinNativeKitRequirement < Requirement
+    fatal true
+
+    satisfy(build_env: false) do
+      # Keep ordinary upgrades available if the user retained the Homebrew package.
+      next true if (HOMEBREW_PREFIX/"opt/shin-context-engine/INSTALL_RECEIPT.json").file?
+
+      prefix = Pathname.new(Dir.home).realpath/".local/opt/shin-local"
+      receipt = prefix/".shin-installation.json"
+      cli = prefix/"bin/shin-ce"
+      next true unless receipt.file? && receipt.owned? && !receipt.symlink? &&
+                       cli.file? && cli.owned? && !cli.symlink? && cli.executable?
+
+      installation = JSON.parse(receipt.read(64 * 1024))
+      !installation.is_a?(Hash) || installation["schema_version"] != "shin.local-installation.v1" ||
+        installation["prefix"] != prefix.to_s
+    rescue JSON::ParserError, IOError, SystemCallError
+      true
+    end
+
+    def message
+      "Shin is already installed as a native kit. Open Shin Monitor and choose Settings > Updates > Check for updates."
+    end
+  end
+
   depends_on "cmake" => :build
   depends_on "ninja" => :build
+  depends_on ShinNativeKitRequirement => :build
   depends_on macos: :sequoia
   depends_on "openssl@3"
 
@@ -119,14 +147,16 @@ class ShinContextEngine < Formula
       For login startup, stop the session service and use Homebrew:
         shin-ce service-stop
         brew services start toseek-samurai/tap/shin-context-engine
-      Quit Monitor and TUI before brew upgrade, then restart the service.
-      Reconnect an older MCP integration if it reports a version mismatch.
-      Homebrew owns this package; the native Shin installer/updater is disabled.
+      To upgrade Shin:
+        brew upgrade toseek-samurai/tap/shin-context-engine
+      For the first upgrade from an older service, see:
+        https://github.com/toseek-samurai/shin-context-engine/blob/main/docs/homebrew.md#upgrade
+      On Apple Silicon with dev.150 or later, use Check for updates from
+      the Shin menu bar icon to switch to native Monitor updates.
     EOS
   end
 
   test do
-    require "json"
     project = testpath/"sample project"
     project.mkpath
     (project/"sample.cpp").write "int readLimit() { return 17; }\n"
