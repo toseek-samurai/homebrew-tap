@@ -31,7 +31,9 @@ jobs:
       matrix:
         os: [macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.os == 'macos-15-intel' && 60 || 40 }}
+    # Intel may build CMake and OpenSSL from source before building Shin twice.
+    # Allow for the cold dependency build and both lifecycle checks.
+    timeout-minutes: ${{ matrix.os == 'macos-15-intel' && 100 || 40 }}
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -103,6 +105,9 @@ jobs:
               rm "$link"
               ;;
           esac
+      - name: Install Homebrew dependencies on Intel
+        if: matrix.os == 'macos-15-intel'
+        run: brew install --only-dependencies toseek-samurai/tap/shin-context-engine
       - name: Install complete package
         run: brew install toseek-samurai/tap/shin-context-engine
       - name: Verify linkage, formula smoke test and Monitor signature
