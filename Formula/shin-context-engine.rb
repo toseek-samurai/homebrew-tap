@@ -3,9 +3,9 @@ require "json"
 class ShinContextEngine < Formula
   desc "Local context engine for coding agents with MCP, desktop and terminal monitors"
   homepage "https://github.com/toseek-samurai/shin-context-engine"
-  url "https://github.com/toseek-samurai/shin-context-engine/archive/refs/tags/v2.0.5-dev.154.tar.gz"
-  version "2.0.5-dev.154"
-  sha256 "2dd0fe73ae23b620d25e500eefb0a47283a0a323c1fddf6d078537d9a89a44e1"
+  url "https://github.com/toseek-samurai/shin-context-engine/archive/refs/tags/v2.0.5-dev.157.tar.gz"
+  version "2.0.5-dev.157"
+  sha256 "1707adf287bae4ab3da493eb061ab631a16a61d67cfadd7b82b8c3b0ef145535"
   license "Apache-2.0"
 
   class ShinNativeKitRequirement < Requirement
