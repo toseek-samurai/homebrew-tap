@@ -23,7 +23,7 @@ CMAKE = {
     'shared/cmake/Ftxui.cmake': {'shin_ftxui'},
     'shared/cmake/Mcp.cmake': {'shin_mcp'},
     'observer/tray/CMakeLists.txt': {'shin_imgui'},
-    'shared/cmake/SecretScanner.cmake': {'shin_re2', 'shin_abseil'},
+    'shared/cmake/Regex.cmake': {'shin_re2', 'shin_abseil'},
     'shared/cmake/Coordinator.cmake': {'shin_libuv'},
     'shared/cmake/SQLite.cmake': {'shin_sqlite'},
 }
@@ -133,7 +133,8 @@ def source_files(data):
             require(member.isfile() and member.size <= 1024 * 1024 and name not in files,
                     'Selected source metadata is not one bounded regular file')
             files[name] = archive.extractfile(member).read().decode('utf-8')
-    require(wanted - {'shared/cmake/Coordinator.cmake'} <= files.keys(), 'Source metadata is incomplete')
+    missing = wanted - {'shared/cmake/Coordinator.cmake'} - files.keys()
+    require(not missing, 'Source metadata is incomplete: ' + ', '.join(sorted(missing)))
     return files
 
 

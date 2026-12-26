@@ -16,6 +16,16 @@ spec = importlib.util.spec_from_file_location('sync_preview', ROOT / 'tools/sync
 sync = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sync)
 
+# Keep the fixture layout independent of the synchronizer's expected paths.
+ARCHIVE_DEPENDENCIES = {
+    'observer/cmake/ClientConfig.cmake': ('shin_toml', 'shin_yaml'),
+    'shared/cmake/Ftxui.cmake': ('shin_ftxui',),
+    'shared/cmake/Mcp.cmake': ('shin_mcp',),
+    'observer/tray/CMakeLists.txt': ('shin_imgui',),
+    'shared/cmake/Regex.cmake': ('shin_re2', 'shin_abseil'),
+    'shared/cmake/Coordinator.cmake': ('shin_libuv',),
+}
+
 RECIPE = '''class ShinContextEngine < Formula
   url "https://github.com/toseek-samurai/shin-context-engine/archive/refs/tags/v1.0.0-dev.1.tar.gz"
   version "1.0.0-dev.1"
@@ -64,12 +74,14 @@ class PreviewTests(unittest.TestCase):
         self.sqlite = b'pinned SQLite fixture bytes'
         self.archive = self.make_archive()
 
-    def make_archive(self, libuv=True, invalid_pin=False, sqlite_url='https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip'):
+    def make_archive(self, libuv=True, invalid_pin=False,
+                     sqlite_url='https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip',
+                     missing=None):
         files = {'VERSION': self.marker['core_version'], 'observer/VERSION': self.tag[1:],
                  'docs/machine/shin-development-v1.json': json.dumps({'developmentLane': {
                      'coreVersion': self.marker['core_version'], 'observerSourceVersion': self.tag[1:]}})}
-        for path, names in sync.CMAKE.items():
-            if path.endswith('SQLite.cmake'):
+        for path, names in ARCHIVE_DEPENDENCIES.items():
+            if path == missing:
                 continue
             if not libuv and path.endswith('Coordinator.cmake'):
                 continue
@@ -112,12 +124,22 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(sync.version_of(text), self.tag[1:])
         self.assertEqual(metadata['source_sha256'], hashlib.sha256(self.archive).hexdigest())
         self.assertEqual(set(metadata['resources']), sync.KNOWN - sync.RETIRED)
+        self.assertIn('resource "shin_re2"', text)
+        self.assertIn('resource "shin_abseil"', text)
         self.assertIn('LICENSE-extra', text)
         self.assertNotIn('  depends_on "sqlite"', text)
         self.assertNotIn('resource "shin_httplib"', text)
         self.assertEqual(metadata['resources']['shin_sqlite']['sha256'], hashlib.sha256(self.sqlite).hexdigest())
         self.assertIn(RECIPE[RECIPE.index('  def install'):RECIPE.index('  test do')], text)
         self.assertIn('refute_path_exists bin/"shin-updater"', text)
+        self.assertEqual((self.root / 'Formula/shin-context-engine.rb').read_text(), RECIPE)
+
+    def test_missing_regex_metadata_names_the_file_and_preserves_current_recipe(self):
+        self.archive = self.make_archive(missing='shared/cmake/Regex.cmake')
+        output = self.root / 'candidate'
+        with self.assertRaisesRegex(ValueError, r'Source metadata is incomplete: shared/cmake/Regex\.cmake'):
+            sync.prepare(self.root, output, fetch=self.fetch)
+        self.assertFalse(output.exists())
         self.assertEqual((self.root / 'Formula/shin-context-engine.rb').read_text(), RECIPE)
 
     def test_sqlite_sha3_failure_preserves_current_recipe(self):
